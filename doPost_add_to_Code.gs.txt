@@ -1,0 +1,27 @@
+/* =====================================================================
+ * 🌐 doPost — ទ្វារសម្រាប់ app នៅលើ GitHub Pages (PWA)
+ *    បិទភ្ជាប់នៅ "ចុងបំផុត" នៃ Code.gs (មិនត្រូវលុបអ្វីដែលមានស្រាប់ទេ) រួច Deploy កំណែថ្មី
+ *    ការពារដោយ Login/Token ដែលមានស្រាប់ (apiCall + auth*) — មុខងារក្រៅបញ្ជីនេះត្រូវបានបដិសេធ
+ * ===================================================================== */
+var WEB_PUBLIC_FUNCTIONS_ = [
+  'apiCall', 'authLogin', 'authCheck', 'authLogout',
+  'authChangePassword', 'authListUsers', 'authSaveUser', 'authResetPassword', 'authDeleteUser',
+  'getAboutInfo', 'getSystemSettings'
+];
+
+function doPost(e) {
+  var out;
+  try {
+    var req = JSON.parse((e && e.postData && e.postData.contents) || '{}');
+    var fn = String(req.fn || '');
+    if (WEB_PUBLIC_FUNCTIONS_.indexOf(fn) === -1) throw new Error('មុខងារមិនត្រូវបានអនុញ្ញាត: ' + fn);
+    var f = globalThis[fn];
+    if (typeof f !== 'function') throw new Error('រកមិនឃើញមុខងារ: ' + fn);
+    var args = Array.isArray(req.args) ? req.args : [];
+    var result = f.apply(null, args);
+    out = { ok: true, result: (result === undefined ? null : result) };
+  } catch (err) {
+    out = { ok: false, error: (err && err.message) ? String(err.message) : String(err) };
+  }
+  return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);
+}
